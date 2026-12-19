@@ -81,6 +81,13 @@ Amounts are `BIGINT` in the smallest currency unit; debits are positive, credits
 
 Measured on a 12-thread Windows laptop with PostgreSQL 17 and a local fake of Stripe's API, at about 690 deliveries per second. Crash and out-of-order counts vary slightly between runs because of concurrency. A separate test delivers one six-event payment history in all 720 possible orders, with every event sent twice.
 
+## Live demo
+
+`cmd/demo` is a web page on top of the real API, webhook handler, ledger and reconciliation job. Visitors can pay and refund, deliver webhooks three times, in reverse or not at all, send a forged one, and reconcile. Only Stripe is simulated. Everyone shares the same data, which is erased at every start and after 2,000 actions.
+
+- **Online:** [deploy to Render](https://render.com/deploy?repo=https://github.com/blackstone070/payments-ledger). `render.yaml` describes one free service with PostgreSQL in the same container, so it needs no keys and no database account. Free services sleep after 15 minutes without visitors, so the first visit after that is slow.
+- **Locally:** `docker build -f deploy/demo/Dockerfile -t demo . && docker run --rm -p 8080:8080 demo`, then open http://localhost:8080.
+
 ## Run it
 
 Requirements: Go 1.27+, Docker, the Stripe CLI, and a Stripe test-mode secret key. Live keys are refused.
@@ -127,20 +134,22 @@ go test -count=1 ./...
 go test ./internal/faultinject -v -count=1 -args -events=20000 -duplicates=30 -crashes=5
 ```
 
-`make test` adds `-race`, which needs a C compiler on Windows. CI runs it on every push to `main` and every pull request, against PostgreSQL 16.
+`make test` adds `-race`, which needs a C compiler on Windows. CI runs it on every push to `main` and every pull request, against PostgreSQL 16, and also builds and tries out the demo container.
 
 ## Layout
 
 ```
-cmd/server, cmd/reconcile   programs
+cmd/                        programs: server, reconcile, demo
 internal/api                HTTP routing, validation, error mapping
 internal/payments           idempotent payment workflow
 internal/webhook            signature check, event processing
 internal/ledger             journal entries and balance rules
 internal/reconcile          comparison with Stripe, report
-internal/store              all SQL, migration runner
+internal/store              SQL for the service, migration runner
 internal/stripegw           all Stripe SDK calls
 internal/faultinject        stress test
+internal/demo               public demo: web page, simulated customer and Stripe
+deploy/demo                 container for the public demo
 internal/stripefake, testdb test support
 migrations                  SQL files, embedded in the programs
 ```
