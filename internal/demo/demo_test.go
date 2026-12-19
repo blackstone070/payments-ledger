@@ -206,8 +206,8 @@ func TestPageAndLimiter(t *testing.T) {
 	for _, path := range []string{"/", "/app.js", "/style.css", "/icon.svg", "/healthz"} {
 		c.call("GET", path, "", 200, nil)
 	}
-	now := time.Now()
 	c.demo.limit = newLimiter(1, 2)
+	now := c.demo.limit.last.Add(-time.Millisecond) // a request that was overtaken
 	for i, want := range []bool{true, true, false} {
 		if got := c.demo.limit.allow(now); got != want {
 			t.Errorf("request %d allowed = %v", i+1, got)

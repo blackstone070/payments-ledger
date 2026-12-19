@@ -269,8 +269,11 @@ func newLimiter(perSecond, burst float64) *limiter {
 func (l *limiter) allow(now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.tokens = min(l.burst, l.tokens+now.Sub(l.last).Seconds()*l.perSecond)
-	l.last = now
+	// Concurrent requests can arrive here slightly out of order.
+	if elapsed := now.Sub(l.last); elapsed > 0 {
+		l.tokens = min(l.burst, l.tokens+elapsed.Seconds()*l.perSecond)
+		l.last = now
+	}
 	if l.tokens < 1 {
 		return false
 	}
