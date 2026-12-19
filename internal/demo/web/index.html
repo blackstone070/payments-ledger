@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments ledger: live demo</title>
+<meta name="description" content="Try to break a double-entry payments ledger built with Go and PostgreSQL.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Payments ledger</h1>
+    <p>Make a payment, then send its webhooks twice, backwards, or not at all. The books must still balance.</p>
+  </div>
+  <a class="source" href="https://github.com/blackstone070/payments-ledger">Source code on GitHub</a>
+</header>
+
+<main>
+  <section class="proof" aria-label="Ledger check" aria-live="polite">
+    <div class="sum">
+      <span class="label">Sum of every ledger line</span>
+      <strong id="sum">…</strong>
+      <span id="verdict"></span>
+    </div>
+    <dl>
+      <div><dt>Payments</dt><dd id="n-payments">…</dd></div>
+      <div><dt>Webhook events</dt><dd id="n-events">…</dd></div>
+      <div><dt>Journal entries</dt><dd id="n-entries">…</dd></div>
+    </dl>
+  </section>
+
+  <div class="columns">
+    <div>
+      <section class="first">
+        <h2>Payments</h2>
+        <form id="create">
+          <label>Amount in USD <input id="amount" type="number" min="0.50" max="999999" step="0.01" value="19.99" required></label>
+          <button class="primary">Create payment</button>
+          <button type="button" id="repeat" disabled title="Same Idempotency-Key, same payload">Send the same request again</button>
+        </form>
+        <label class="mode">How Stripe delivers webhooks
+          <select id="mode">
+            <option value="normal">Normally</option>
+            <option value="duplicates">Every event three times, shuffled</option>
+            <option value="reversed">In reverse order</option>
+            <option value="lost">Losing the last one</option>
+          </select>
+        </label>
+        <ul id="payments" class="payments"></ul>
+      </section>
+
+      <section>
+        <h2>Attack and verify</h2>
+        <div class="buttons">
+          <button id="forge">Send a forged webhook</button>
+          <button id="reconcile">Reconcile with Stripe</button>
+          <button id="redeliver" hidden>Redeliver lost webhooks</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="results">
+        <h2>What happened</h2>
+        <ol id="log" class="log" aria-live="polite"><li class="empty">Your actions and their results appear here.</li></ol>
+      </section>
+      <section>
+        <h2>Accounts</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Account</th><th class="num">Debits</th><th class="num">Credits</th><th class="num">Balance</th></tr></thead>
+          <tbody id="accounts"></tbody>
+        </table></div>
+      </section>
+      <section>
+        <h2>Latest journal entries</h2>
+        <div id="entries"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  This runs the project's real Go service and PostgreSQL database. Only Stripe is simulated, so no real money or card is involved.
+  All visitors share this data, and it is erased regularly.
+</footer>
+</body>
+</html>

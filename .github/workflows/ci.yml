@@ -51,3 +51,30 @@ jobs:
         run: |
           go test ./internal/faultinject -v -count=1 -args -events=20000 | tee result.txt
           { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the demo container
+        run: docker build -f deploy/demo/Dockerfile -t demo .
+
+      - name: Run it with the limits of a free host
+        run: docker run -d --name demo --memory 512m -e PORT=10000 -p 10000:10000 demo
+
+      - name: Pay, refund and reconcile
+        run: |
+          url=http://localhost:10000
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors "$url/healthz"
+          id=$(curl -sf "$url/v1/payments" -H 'Idempotency-Key: ci-1' -d '{"amount":2000,"currency":"usd"}' | jq -r .id)
+          curl -sf "$url/demo/pay" -d "{\"payment_id\":\"$id\",\"delivery\":\"duplicates\"}"
+          curl -sf "$url/demo/refund" -d "{\"payment_id\":\"$id\",\"amount\":500,\"delivery\":\"reversed\"}"
+          curl -sf "$url/demo/reconcile" -d '{}' | jq -e .ok
+          curl -sf "$url/demo/state" | jq -e '.totals.ledger_sum == 0 and .totals.entries == 3'
+          docker stats --no-stream demo
+
+      - name: Container log
+        if: failure()
+        run: docker logs demo

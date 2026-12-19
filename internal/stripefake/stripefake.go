@@ -1,6 +1,6 @@
 // Package stripefake is an in-memory HTTP stand-in for the part of Stripe's API
-// that this project uses. Tests point the real SDK at it, so they exercise real
-// headers, encoding and error parsing without a network or an API key.
+// that this project uses. The tests and the public demo point the real SDK at
+// it, so they use real headers, encoding and error parsing without an API key.
 package stripefake
 
 import (

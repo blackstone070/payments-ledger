@@ -1,0 +1,10 @@
+# Render Blueprint for the public demo. It needs no secrets and no database.
+services:
+  - type: web
+    name: payments-ledger-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/demo/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
