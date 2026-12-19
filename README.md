@@ -2,6 +2,8 @@
 
 A Go service that takes Stripe payments (test mode), records every money movement in an immutable double-entry ledger, and proves that the ledger agrees with Stripe. It is built to stay correct when requests are retried, webhooks arrive twice or out of order, and processes crash halfway.
 
+**[Try the live demo](https://payments-ledger-demo.onrender.com)**: lose, duplicate or forge a webhook and watch the books stay balanced. Stripe is simulated there. The first visit can take about a minute while the free server wakes up.
+
 **Stack:** Go standard library HTTP, PostgreSQL 16, `pgx`, `stripe-go`. No other direct dependencies.
 
 ## Design
@@ -85,7 +87,7 @@ Measured on a 12-thread Windows laptop with PostgreSQL 17 and a local fake of St
 
 `cmd/demo` is a web page on top of the real API, webhook handler, ledger and reconciliation job. Visitors can pay and refund, deliver webhooks three times, in reverse or not at all, send a forged one, and reconcile. Only Stripe is simulated. Everyone shares the same data, which is erased at every start and after 2,000 actions.
 
-- **Online:** [deploy to Render](https://render.com/deploy?repo=https://github.com/blackstone070/payments-ledger). `render.yaml` describes one free service with PostgreSQL in the same container, so it needs no keys and no database account. Free services sleep after 15 minutes without visitors, so the first visit after that is slow.
+- **Online:** [payments-ledger-demo.onrender.com](https://payments-ledger-demo.onrender.com), or [deploy your own copy to Render](https://render.com/deploy?repo=https://github.com/blackstone070/payments-ledger). `render.yaml` describes one free service with PostgreSQL in the same container, so it needs no keys and no database account. Free services sleep after 15 minutes without visitors, so the first visit after that is slow.
 - **Locally:** `docker build -f deploy/demo/Dockerfile -t demo . && docker run --rm -p 8080:8080 demo`, then open http://localhost:8080.
 
 ## Run it
